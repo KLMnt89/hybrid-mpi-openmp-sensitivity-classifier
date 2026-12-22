@@ -54,8 +54,6 @@ class ClassificationResult:
         entropy_score: Stage 4 score (0-10)
         final_score: Combined score (0-10)
         sensitivity_level: Classification level
-        priority_score: Disaster recovery priority (0-1)
-        processing_time: Time taken to classify (seconds)
     """
     filename: str
     rule_score: float
@@ -64,5 +62,3 @@ class ClassificationResult:
     entropy_score: float
     final_score: float
     sensitivity_level: SensitivityLevel
-    priority_score: float
-    processing_time: float

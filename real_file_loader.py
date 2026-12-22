@@ -14,12 +14,12 @@ import mimetypes
 
 # PDF support
 try:
-    import PyPDF2
+    import pypdf
 
     HAS_PDF = True
 except ImportError:
-    print("WARNING: PyPDF2 not installed. PDF files will be skipped.")
-    print("Install: pip install PyPDF2")
+    print("WARNING: pypdf not installed. PDF files will be skipped.")
+    print("Install: pip install pypdf")
     HAS_PDF = False
 
 # DOCX support
@@ -32,8 +32,6 @@ except ImportError:
     print("Install: pip install python-docx")
     HAS_DOCX = False
 
-# Add parent directory to path for imports
-sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from src.utils.data_structures import FileMetadata
 
 
@@ -237,7 +235,7 @@ class RealFileLoader:
         """Extract text from PDF"""
         try:
             with open(filepath, 'rb') as f:
-                reader = PyPDF2.PdfReader(f)
+                reader = pypdf.PdfReader(f)
                 text = ""
 
                 # Extract from all pages
@@ -299,106 +297,3 @@ Date: {date}
 
         except Exception as e:
             return ""
-
-
-def load_govdocs1_sample(govdocs_dir: str, max_files: int = 1000) -> List[FileMetadata]:
-    """
-    Load sample from GovDocs1 Corpus
-
-    Args:
-        govdocs_dir: Path to GovDocs1 directory
-        max_files: Maximum files to load
-
-    Returns:
-        List of FileMetadata
-    """
-    print("\n📂 Loading GovDocs1 Corpus...")
-    loader = RealFileLoader()
-    return loader.load_from_directory(govdocs_dir, max_files=max_files)
-
-
-def load_enron_emails(enron_dir: str, max_files: int = 1000) -> List[FileMetadata]:
-    """
-    Load sample from Enron Email Dataset
-
-    Args:
-        enron_dir: Path to Enron email directory
-        max_files: Maximum files to load
-
-    Returns:
-        List of FileMetadata
-    """
-    print("\n📧 Loading Enron Email Dataset...")
-    loader = RealFileLoader()
-    return loader.load_from_directory(enron_dir, max_files=max_files)
-
-
-def load_mixed_dataset(govdocs_dir: str,
-                       enron_dir: str,
-                       total_files: int = 1000) -> List[FileMetadata]:
-    """
-    Load mixed dataset from both GovDocs1 and Enron
-
-    Args:
-        govdocs_dir: Path to GovDocs1
-        enron_dir: Path to Enron emails
-        total_files: Total files to load (split 50/50)
-
-    Returns:
-        Combined list of FileMetadata
-    """
-    print(f"\n📊 Loading mixed dataset ({total_files} total files)...")
-
-    # Load 50% from each
-    half = total_files // 2
-
-    govdocs_files = load_govdocs1_sample(govdocs_dir, max_files=half)
-    enron_files = load_enron_emails(enron_dir, max_files=half)
-
-    combined = govdocs_files + enron_files
-
-    print(f"\n✓ Loaded {len(combined)} total files:")
-    print(f"  - GovDocs1: {len(govdocs_files)} files")
-    print(f"  - Enron:    {len(enron_files)} files")
-
-    return combined
-
-
-# Example usage
-if __name__ == "__main__":
-    # Test the loader
-    import argparse
-
-    parser = argparse.ArgumentParser(description='Load real files for classification')
-    parser.add_argument('--govdocs', type=str, help='Path to GovDocs1 directory')
-    parser.add_argument('--enron', type=str, help='Path to Enron email directory')
-    parser.add_argument('--dir', type=str, help='Path to any directory')
-    parser.add_argument('--max-files', type=int, default=100, help='Maximum files to load')
-
-    args = parser.parse_args()
-
-    if args.govdocs:
-        files = load_govdocs1_sample(args.govdocs, max_files=args.max_files)
-    elif args.enron:
-        files = load_enron_emails(args.enron, max_files=args.max_files)
-    elif args.dir:
-        loader = RealFileLoader()
-        files = loader.load_from_directory(args.dir, max_files=args.max_files)
-    else:
-        print("Please specify --govdocs, --enron, or --dir")
-        sys.exit(1)
-
-    # Show sample
-    if files:
-        print(f"\n{'=' * 70}")
-        print("SAMPLE FILE:")
-        print(f"{'=' * 70}")
-        sample = files[0]
-        print(f"Filename:    {sample.filename}")
-        print(f"Size:        {sample.size} bytes")
-        print(f"Path:        {sample.path}")
-        print(f"Permissions: {oct(sample.permissions)}")
-        print(f"Owner:       {sample.owner}")
-        print(f"Modified:    {time.ctime(sample.modified_time)}")
-        print(f"Content preview:\n{sample.content[:500]}...")
-        print(f"{'=' * 70}")

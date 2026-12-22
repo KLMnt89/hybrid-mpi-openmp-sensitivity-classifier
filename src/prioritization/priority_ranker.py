@@ -46,7 +46,7 @@ class PriorityRanker:
         score = 0.5  # Base score
 
         # Critical directories
-        critical_paths = ['/financial/', '/legal/', '/executive/', '/database/', '/backup/']
+        critical_paths = ['/financial/', '/finance/', '/legal/', '/executive/', '/database/', '/backup/']
         for path in critical_paths:
             if path in file_meta.path.lower():
                 score += 0.3
