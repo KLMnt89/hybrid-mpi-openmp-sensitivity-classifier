@@ -1,2 +1,6 @@
-mpi4py
+mpi4py>=4.0
+openmpi>=5.0; sys_platform != "win32"
+numba>=0.63
 numpy
+pypdf
+python-docx

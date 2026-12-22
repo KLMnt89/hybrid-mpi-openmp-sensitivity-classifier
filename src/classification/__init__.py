@@ -1,18 +1,3 @@
-"""
-Classification Module
-Four-stage parallel classification pipeline
-"""
+from .pipeline import classify_file, level_of
 
-from .rule_based import RuleBasedDetector
-from .content_analysis import ContentAnalyzer
-from .metadata_scoring import MetadataScorer
-from .entropy_calc import EntropyCalculator
-from .pipeline import ClassificationPipeline
-
-__all__ = [
-    'RuleBasedDetector',
-    'ContentAnalyzer',
-    'MetadataScorer',
-    'EntropyCalculator',
-    'ClassificationPipeline',
-]
+__all__ = ["classify_file", "level_of"]

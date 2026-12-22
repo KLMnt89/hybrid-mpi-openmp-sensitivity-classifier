@@ -1,245 +1,96 @@
-# Hybrid MPI-OpenMP Framework for Parallel File Sensitivity Classification and Disaster Recovery Prioritization
+# Triage
 
-A high-performance parallel computing framework that classifies files by sensitivity level and prioritizes them for disaster recovery using a hybrid **MPI + OpenMP** architecture simulated in Python.
-
----
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Architecture](#architecture)
-- [Classification Pipeline](#classification-pipeline)
-- [Disaster Recovery Prioritization](#disaster-recovery-prioritization)
-- [Parallelization Strategies](#parallelization-strategies)
-- [Project Structure](#project-structure)
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Dataset](#dataset)
-- [Results](#results)
-
----
-
-## Overview
-
-This project implements a research framework for parallel file sensitivity classification using a hybrid MPI + OpenMP approach. It benchmarks four execution strategies — sequential, MPI-only, OpenMP-only, and hybrid — and ranks classified files for disaster recovery prioritization.
-
-**Key formulas:**
-
-| Formula | Description |
-|--------|-------------|
-| `S = max(S_rule, α·S_content + β·S_metadata + γ·S_entropy)` | Sensitivity classification score |
-| `P = w_s·S_norm + w_c·C + w_r·R` | Disaster recovery priority score |
-
-**Sensitivity levels:** `PUBLIC` → `INTERNAL` → `CONFIDENTIAL` → `SECRET`
-
----
-
-## Architecture
-
-```
-run_benchmark.py
-│
-├── experiments/
-│   ├── sequential_baseline.py     # Single-threaded baseline
-│   ├── mpi_only.py                # MPI distributed processes
-│   ├── openmp_only.py             # OpenMP thread-level parallelism
-│   └── hybrid_mpi_openmp.py       # MPI processes + OpenMP threads
-│
-└── src/
-    ├── classification/
-    │   ├── pipeline.py            # 4-stage classification orchestrator
-    │   ├── rule_based.py          # Rule-based detector  (S_rule)
-    │   ├── content_analysis.py    # Content scoring      (S_content)
-    │   ├── metadata_scoring.py    # Metadata scoring     (S_metadata)
-    │   └── entropy_calc.py        # Shannon entropy      (S_entropy)
-    ├── parallel/
-    │   ├── mpi_master.py          # MPI master — distributes work
-    │   ├── mpi_worker.py          # MPI workers — process file chunks
-    │   ├── mpi_coordinator.py     # Work partitioning logic
-    │   └── openmp_simulator.py    # Thread-level parallelism (ThreadPoolExecutor)
-    ├── prioritization/
-    │   └── priority_ranker.py     # Disaster recovery ranking
-    └── utils/
-        ├── dataset_generator.py   # Synthetic dataset generator
-        ├── data_structures.py     # FileMetadata, ClassificationResult, SensitivityLevel
-        └── metrics.py             # Speedup, efficiency, accuracy
-```
-
----
-
-## Classification Pipeline
-
-The pipeline applies 4 stages in sequence, then fuses the scores:
-
-```
-File Input
-    │
-    ▼
-1. Rule-Based Detection  ──────────────────────────────► S_rule
-    │  (keyword/pattern matching for known sensitive markers)
-    │
-    ▼
-2. Content Analysis  ─────────────────────────────────► S_content  (α = 0.4)
-    │  (TF-IDF style scoring on file content)
-    │
-    ▼
-3. Metadata Scoring  ─────────────────────────────────► S_metadata (β = 0.35)
-    │  (file permissions, ownership, path depth)
-    │
-    ▼
-4. Entropy Calculation  ──────────────────────────────► S_entropy  (γ = 0.25)
-    │  (Shannon entropy — detects encrypted/compressed content)
-    │
-    ▼
-Score Fusion: S = max(S_rule, α·S_content + β·S_metadata + γ·S_entropy)
-    │
-    ▼
-Sensitivity Level: PUBLIC / INTERNAL / CONFIDENTIAL / SECRET
-```
-
----
-
-## Disaster Recovery Prioritization
-
-After classification, files are ranked for disaster recovery using:
-
-```
-P = w_s · S_norm + w_c · C + w_r · R
-```
-
-| Weight | Factor | Default | Description |
-|--------|--------|---------|-------------|
-| `w_s` | Sensitivity | 0.45 | Normalized sensitivity score |
-| `w_c` | Criticality | 0.35 | Business criticality (file type, directory depth) |
-| `w_r` | Recency | 0.20 | Recently modified files get higher priority |
-
-Files with higher `P` scores are recovered first in disaster scenarios.
-
----
-
-## Parallelization Strategies
-
-| Mode | Description | Python Implementation |
-|------|-------------|----------------------|
-| **Sequential** | Baseline single-threaded processing | Plain `for` loop |
-| **MPI-only** | Distributes files across N processes | `mpi4py` — master/worker pattern |
-| **OpenMP-only** | Parallel threads per node | `concurrent.futures.ThreadPoolExecutor` |
-| **Hybrid** | MPI processes × OpenMP threads | `mpi4py` + `ThreadPoolExecutor` combined |
-
-The hybrid mode uses `classify_with_threading()` per MPI worker, achieving the best throughput for large file sets.
-
----
-
-## Project Structure
-
-```
-hybrid-mpi-openmp-sensitivity-classifier/
-├── experiments/
-│   ├── __init__.py
-│   ├── sequential_baseline.py
-│   ├── mpi_only.py
-│   ├── openmp_only.py
-│   └── hybrid_mpi_openmp.py
-├── src/
-│   ├── classification/
-│   │   ├── __init__.py
-│   │   ├── pipeline.py
-│   │   ├── rule_based.py
-│   │   ├── content_analysis.py
-│   │   ├── metadata_scoring.py
-│   │   └── entropy_calc.py
-│   ├── parallel/
-│   │   ├── __init__.py
-│   │   ├── mpi_master.py
-│   │   ├── mpi_worker.py
-│   │   ├── mpi_coordinator.py
-│   │   └── openmp_simulator.py
-│   ├── prioritization/
-│   │   ├── __init__.py
-│   │   └── priority_ranker.py
-│   └── utils/
-│       ├── __init__.py
-│       ├── dataset_generator.py
-│       ├── data_structures.py
-│       └── metrics.py
-├── datasets/               # excluded from Git — add locally
-├── results/                # auto-generated benchmark output
-├── real_file_loader.py
-├── run_benchmark.py
-├── requirements.txt
-├── .gitignore
-└── README.md
-```
-
----
-
-## Requirements
-
-- Python 3.8+
-- MPI implementation:
-  - **Windows:** [Microsoft MPI](https://learn.microsoft.com/en-us/message-passing-interface/microsoft-mpi)
-  - **Linux/macOS:** OpenMPI (`sudo apt install openmpi-bin` / `brew install open-mpi`)
-
----
-
-## Installation
-
-```bash
-git clone https://github.com/KLMnt89/hybrid-mpi-openmp-sensitivity-classifier.git
-cd hybrid-mpi-openmp-sensitivity-classifier
-pip install -r requirements.txt
-```
-
----
-
-## Usage
-
-```bash
-# Sequential baseline
-python run_benchmark.py --mode sequential --files 500
-
-# MPI only (4 processes)
-mpiexec -n 4 python run_benchmark.py --mode mpi --files 500
-
-# OpenMP only
-python run_benchmark.py --mode openmp --files 500
-
-# Hybrid MPI + OpenMP (4 processes × 4 threads)
-mpiexec -n 4 python run_benchmark.py --mode hybrid --files 500
-```
-
----
-
-## Dataset
-
-Synthetic datasets generated by `src/utils/dataset_generator.py` simulate:
-
-| Dataset | Description |
-|---------|-------------|
-| GovDocs1 (simulated) | Government documents — PDF, DOC, TXT, HTML |
-| Enron Email (simulated) | Email communications with varying sensitivity |
-
-> **Optional real datasets:**
-> - GovDocs1: https://digitalcorpora.org/corpora/files → `datasets/govdocs_sample/`
-> - Enron Email: https://www.cs.cmu.edu/~enron/ → `datasets/enron_sample/`
-
----
+A hybrid MPI + OpenMP file sensitivity classifier. It sorts files into four sensitivity levels, `PUBLIC`, `INTERNAL`, `CONFIDENTIAL` and `SECRET`, and ranks them by which to recover first after a disaster. Files are shared out between processes with MPI, and between the threads of each process with OpenMP.
 
 ## Results
 
-Benchmark across file counts (100 / 500 / 1000 / 5000 files), 4 MPI processes × 4 threads:
+Measured with `python run_benchmark.py` on 100,000 synthetic files (80 MB). Apple silicon, 10 cores, Python 3.15, Open MPI 5.0.11. Median of 9 runs. Times cover sending the files, classifying them and collecting the scores.
 
-| Mode | Speedup | Efficiency |
-|------|---------|------------|
-| Sequential | 1.0× | 100% |
-| MPI only | ~3.2× | ~80% |
-| OpenMP only | ~2.1× | ~53% |
-| **Hybrid** | **~5.8×** | **~73%** |
+| Mode       | Processes | Threads | Time     | Speedup | Efficiency |
+| ---------- | --------: | ------: | -------: | ------: | ---------: |
+| Sequential |         1 |       1 | 199.6 ms |   1.00× |       100% |
+| MPI        |         2 |       1 | 102.5 ms |   1.95× |        97% |
+| MPI        |         4 |       1 |  56.3 ms |   3.55× |        89% |
+| MPI        |         8 |       1 |  33.7 ms |   5.93× |        74% |
+| OpenMP     |         1 |       2 | 104.8 ms |   1.90× |        95% |
+| OpenMP     |         1 |       4 |  53.6 ms |   3.73× |        93% |
+| OpenMP     |         1 |       8 |  29.4 ms |   6.78× |        85% |
+| Hybrid     |         2 |       2 |  57.7 ms |   3.46× |        87% |
+| Hybrid     |         2 |       4 |  32.6 ms |   6.11× |        76% |
+| Hybrid     |         4 |       2 |  38.5 ms |   5.18× |        65% |
 
-Results and plots are saved to `results/` after each benchmark run.
+On one machine OpenMP wins: its threads share memory, while MPI has to copy every file to another process. Hybrid is for several machines, where threads alone cannot reach. That case has not been measured here.
 
----
+Other programs were running during the measurement, so expect a few percent of difference.
+
+> Earlier versions of this README reported speedups that were calculated from a formula, not measured. Please don't cite them.
+
+## How a file gets its level
+
+Four stages score a file from 0 to 10:
+
+| Stage    | Looks at                                                          | Weight |
+| -------- | ----------------------------------------------------------------- | -----: |
+| Rules    | passwords, card and ID numbers, contact details, explicit markers |      – |
+| Content  | share of sensitive words, byte entropy                            |   0.40 |
+| Metadata | folder, permissions, owner                                        |   0.35 |
+| Entropy  | how random the bytes look, as encrypted files do                  |   0.25 |
+
+```
+S = max(S_rule, 0.40 · S_content + 0.35 · S_metadata + 0.25 · S_entropy)
+```
+
+`INTERNAL` starts at 3, `CONFIDENTIAL` at 6 and `SECRET` at 8.5. Rules differ in strength: an email address scores 3, a card number 7, a password 10.
+
+On 5,000 synthetic files the level matches the one the generator intended for 74%. The generator and the rules have the same author, so this says little about real documents.
+
+## Recovery order
+
+```
+P = 0.45 · sensitivity + 0.35 · criticality + 0.20 · recency
+```
+
+Criticality comes from the folder and file name. Recency halves about every 69 days.
+
+## How the parallel part works
+
+1. Process 0 packs the files into flat byte arrays and splits them into pieces of equal size in bytes.
+2. `MPI_Scatterv` sends each process its piece.
+3. Each process classifies its files in an OpenMP parallel loop, compiled to machine code by Numba. Plain Python threads would not help, because the interpreter runs one at a time.
+4. `MPI_Gatherv` brings the scores back in file order.
+
+Every mode runs this same code with different numbers of processes and threads, so the comparison is fair.
+
+```
+src/classification/   the four stages, in readable Python (the reference)
+src/parallel/         kernel.py: compiled stages + OpenMP, hybrid.py: MPI, batch.py: packing
+src/prioritization/   recovery order
+src/utils/            data types, synthetic files
+tests/                the compiled code against the reference
+```
+
+## Run it
+
+Python 3.10 or newer, on Linux or macOS.
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+python run_benchmark.py                    # measure every mode
+python classify_files.py path/to/folder    # classify your own files
+```
+
+macOS has no OpenMP runtime of its own, so install one first:
+
+```bash
+brew install libomp
+export DYLD_LIBRARY_PATH="$(brew --prefix libomp)/lib"
+```
+
+Tests: `pip install -r requirements-dev.txt && pytest`
+
+`classify_files.py` reads text, HTML, CSV, email, PDF and DOCX files. The old `.doc` format is skipped.
 
 ## License
 

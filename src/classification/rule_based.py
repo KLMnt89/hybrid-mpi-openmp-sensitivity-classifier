@@ -1,42 +1,25 @@
 """
-Stage 1: Rule-Based Detection
-DFA pattern matching for PII, financial data, confidential markers
+Stage 1: rule-based detection.
+
+Each rule has its own strength, so a phone number does not weigh as much as a password.
 """
 
 import re
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from ..utils.data_structures import FileMetadata
+# (pattern, score 0-10), matched against lowercased bytes
+RULES = {
+    "password": (rb"\bpassword\s*[:=]\s*\S", 10.0),
+    "secret marker": (rb"\b(?:secret|classified)\b", 10.0),
+    "confidential marker": (rb"\b(?:confidential|restricted)\b", 7.0),
+    "social security number": (rb"\b\d{3}-\d{2}-\d{4}\b", 7.0),
+    "card number": (rb"\b\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}\b", 7.0),
+    "email address": (rb"\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b", 3.0),
+    "phone number": (rb"\b\d{3}[-.]?\d{3}[-.]?\d{4}\b", 3.0),
+}
+_COMPILED = [(re.compile(pattern), score) for pattern, score in RULES.values()]
 
 
-class RuleBasedDetector:
-    """
-    Stage 1: Deterministic finite automata (DFA) for pattern matching
-    """
-
-    PATTERNS = {
-        'ssn': r'\b\d{3}-\d{2}-\d{4}\b',  # Social Security Number
-        'cc': r'\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b',  # Credit Card
-        'email': r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b',
-        'phone': r'\b\d{3}[-.]?\d{3}[-.]?\d{4}\b',
-        'confidential': r'\b(confidential|secret|classified|restricted)\b',
-    }
-
-    def detect(self, file_meta) -> float:
-        """
-        Returns binary score: 10 if sensitive patterns found, 0 otherwise
-
-        Args:
-            file_meta: FileMetadata object
-
-        Returns:
-            float: 10.0 if sensitive, 0.0 otherwise
-        """
-        content_lower = file_meta.content.lower()
-
-        for pattern_name, pattern in self.PATTERNS.items():
-            if re.search(pattern, content_lower):
-                return 10.0  # Definitive match
-
-        return 0.0
+def rule_score(content: bytes) -> float:
+    """Strength of the strongest rule that matches, or 0."""
+    text = content.lower()
+    return max((score for pattern, score in _COMPILED if pattern.search(text)), default=0.0)
