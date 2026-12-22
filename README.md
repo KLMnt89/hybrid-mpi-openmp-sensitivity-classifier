@@ -1,6 +1,6 @@
-# Hybrid MPI + OpenMP file sensitivity classifier
+# Triage
 
-Sorts files into four sensitivity levels, `PUBLIC`, `INTERNAL`, `CONFIDENTIAL` and `SECRET`, and ranks them by which to recover first after a disaster. Files are shared out between processes with MPI, and between the threads of each process with OpenMP.
+A hybrid MPI + OpenMP file sensitivity classifier. It sorts files into four sensitivity levels, `PUBLIC`, `INTERNAL`, `CONFIDENTIAL` and `SECRET`, and ranks them by which to recover first after a disaster. Files are shared out between processes with MPI, and between the threads of each process with OpenMP.
 
 ## Results
 
